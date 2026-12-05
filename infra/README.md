@@ -172,6 +172,50 @@ separately, so one caller couldn't use up a method's limit for everyone, but it
 has its own monthly charge plus per-rule and per-request charges. It is the next
 step if a flood ever locks the users out.
 
+## Connecting ChatGPT
+
+claude.ai registers itself (DCR). ChatGPT cannot: its callback is not on the `/register`
+allowlist ([ADR-0012](../docs/adr/0012-mcp-client-authorization.md)), so it needs a Cognito app
+client made by hand. It sits outside Pulumi state, like the DCR clients.
+
+1. ChatGPT web: Settings → Apps → Advanced → Developer mode, then Create. Name `Draupnir`, URL
+   `https://mcp.draupnir.nodm.name/mcp`, authentication OAuth, no icon. Open _OAuth advanced
+   settings_ and keep the tab open (reloading changes the callback ID). Copy the **Callback URL**.
+2. Create the client (`<user-pool-id>` is the `draupnir-users` pool):
+
+   ```bash
+   POOL=<user-pool-id>
+   CB='<callback url from the form>'
+   CID=$(aws cognito-idp create-user-pool-client --user-pool-id "$POOL" \
+     --client-name chatgpt-manual --no-generate-secret \
+     --allowed-o-auth-flows code --allowed-o-auth-flows-user-pool-client \
+     --allowed-o-auth-scopes openid email profile \
+     --callback-urls "$CB" --supported-identity-providers Google \
+     --explicit-auth-flows ALLOW_REFRESH_TOKEN_AUTH \
+     --query UserPoolClient.ClientId --output text)
+   aws cognito-idp create-managed-login-branding --user-pool-id "$POOL" \
+     --client-id "$CID" --use-cognito-provided-values
+   echo "$CID"
+   ```
+
+   Without the branding step Managed Login does not work. The name avoids the `mcp-dcr-` prefix, so
+   the client does not count toward the cap of 25.
+
+3. In the form: registration method _User-Defined OAuth Client_, client ID `$CID`, no secret, token
+   endpoint auth method `none`, scopes `openid email profile`. Create, then sign in with Google (the
+   email must be in `allowlistedEmails`).
+
+If the connector is recreated, its callback ID changes. Either create a new client, or replace the
+callback URL (`update-user-pool-client` resets every setting you leave out, so repeat them all):
+
+```bash
+aws cognito-idp update-user-pool-client --user-pool-id "$POOL" --client-id "$CID" \
+  --allowed-o-auth-flows code --allowed-o-auth-flows-user-pool-client \
+  --allowed-o-auth-scopes openid email profile \
+  --callback-urls "$NEW_CB" --supported-identity-providers Google \
+  --explicit-auth-flows ALLOW_REFRESH_TOKEN_AUTH
+```
+
 ## Log retention
 
 Every Lambda function writes to its own log group, created by this stack with a

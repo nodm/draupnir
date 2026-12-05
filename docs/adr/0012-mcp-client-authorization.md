@@ -86,6 +86,34 @@ Cognito. It is not a full OAuth proxy.
 - **Discovery needs no function.** API Gateway serves the four discovery documents itself, and
   `/authorize` and the discovery routes are throttled at 1 request per second.
 
+### Note, 2026-12-05: ChatGPT connects with a hand-made client
+
+- ChatGPT's callback is `https://chatgpt.com/connector/oauth/<callback_id>`, one per connector.
+  It uses the stable `https://chatgpt.com/connector_platform_oauth_redirect` only when the server
+  advertises RFC 9207 `iss` support, which this shim cannot (Cognito redirects to the client itself).
+  CIMD is not advertised either, so the form defaults to "User-Defined OAuth Client".
+- DCR does not work for ChatGPT: `/register` rejects its callback (`invalid_redirect_uri`).
+- ChatGPT therefore uses a public Cognito client created by hand (`chatgpt-manual`, Google only,
+  no secret, token auth method `none`), outside Pulumi state. Steps:
+  [infra/README.md](../../infra/README.md#connecting-chatgpt). Recreating the connector changes the
+  callback ID, so the client's callback URL must be updated.
+- **Decision: ChatGPT callbacks are not allowed in `/register`.** Not debt; the manual client is
+  the better design here.
+  - A pattern allowlist (`^https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]+$`) lets anonymous
+    callers create clients up to the cap of 25 and block claude.ai registration (the loopback
+    problem above).
+  - An exact-URL allowlist needs a code change and a full redeploy (any change under `shared/`
+    redeploys every Lambda) on every reconnect.
+  - The manual client costs one `aws cognito-idp update-user-pool-client` call per reconnect
+    (rare: two users, one connector), with the same protections: Google only, pre-sign-up email
+    allowlist, RLS.
+  - The client stays outside Pulumi on purpose: reconnecting would then need a deploy, and the
+    README steps already make it reproducible. Revisit if the pool is rebuilt or more manual
+    clients appear.
+  - Revisit `/register` only if: ChatGPT can use the stable
+    `connector_platform_oauth_redirect` (needs RFC 9207 `iss` support, which this shim cannot add),
+    Cognito gains DCR or CIMD, or more than a few ChatGPT connectors are needed.
+
 ## Options Considered
 
 | Option                       | Handles `resource` | Risk                      | Notes                        |
