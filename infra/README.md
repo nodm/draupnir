@@ -179,7 +179,8 @@ allowlist ([ADR-0012](../docs/adr/0012-mcp-client-authorization.md)), so it need
 client made by hand. It sits outside Pulumi state, like the DCR clients.
 
 1. ChatGPT web: Settings → Apps → Advanced → Developer mode, then Create. Name `Draupnir`, URL
-   `https://mcp.draupnir.nodm.name/mcp`, authentication OAuth, no icon. Open _OAuth advanced
+   `https://mcp.draupnir.nodm.name/mcp`, authentication OAuth, icon
+   [`docs/assets/draupnir-mcp-icon.png`](../docs/assets/draupnir-mcp-icon.png) (6 KB; limit 10 KB). Open _OAuth advanced
    settings_ and keep the tab open (reloading changes the callback ID). Copy the **Callback URL**.
 2. Create the client (`<user-pool-id>` is the `draupnir-users` pool):
 
