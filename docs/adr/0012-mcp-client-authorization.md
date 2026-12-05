@@ -86,6 +86,22 @@ Cognito. It is not a full OAuth proxy.
 - **Discovery needs no function.** API Gateway serves the four discovery documents itself, and
   `/authorize` and the discovery routes are throttled at 1 request per second.
 
+### Note, 2026-12-05: ChatGPT connects with a hand-made client
+
+- ChatGPT's callback is `https://chatgpt.com/connector/oauth/<callback_id>`, one per connector.
+  It uses the stable `https://chatgpt.com/connector_platform_oauth_redirect` only when the server
+  advertises RFC 9207 `iss` support, which this shim cannot (Cognito redirects to the client itself).
+  CIMD is not advertised either, so the form defaults to "User-Defined OAuth Client".
+- DCR does not work for ChatGPT: `/register` rejects its callback (`invalid_redirect_uri`).
+- ChatGPT therefore uses a public Cognito client created by hand (`chatgpt-manual`, Google only,
+  no secret, token auth method `none`), outside Pulumi state. Steps:
+  [infra/README.md](../../infra/README.md#connecting-chatgpt). Recreating the connector changes the
+  callback ID, so the client's callback URL must be updated.
+- Not done: allowing ChatGPT callbacks in `/register`. A pattern allowlist
+  (`^https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]+$`) lets anonymous callers create clients
+  up to the cap of 25 (the loopback problem above); an exact-URL allowlist needs a code change on
+  every reconnect. Revisit if the manual client becomes a chore.
+
 ## Options Considered
 
 | Option                       | Handles `resource` | Risk                      | Notes                        |
