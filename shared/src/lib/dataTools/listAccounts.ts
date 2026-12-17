@@ -6,6 +6,7 @@ import {
   type SegmentRow,
 } from '../accounts/coverage';
 import { memberPredicate, type MemberRole } from '../membership';
+import { CASH_BANK } from '../transactionsSchema';
 import { defineDataTool } from './dataTool';
 
 export interface AccountSummary {
@@ -13,7 +14,8 @@ export interface AccountSummary {
   displayName: string;
   bank: string;
   currency: string;
-  ibanMasked: string;
+  // Null for a cash account, which has no IBAN.
+  ibanMasked: string | null;
   role: MemberRole;
   reconciledUpTo: string | null;
   // Stored balance in minor units and the day it is as of.
@@ -43,7 +45,7 @@ export const maskIban = (iban: string): string => `****${iban.slice(-4)}`;
 export const listAccounts = defineDataTool({
   name: 'list_accounts',
   description:
-    "List the caller's accounts (id, name, bank, currency, masked IBAN, the caller's role, the date up to which history is reconciled, and the current balance in minor units with the date it is as of and a reconciled flag). Always state the balanceAsOf date when you quote a balance, and say the balance is not reconciled when balanceReconciled is false.",
+    "List the caller's accounts (id, name, bank, currency, masked IBAN (null for a cash account), the caller's role, the date up to which history is reconciled, and the current balance in minor units with the date it is as of and a reconciled flag). Always state the balanceAsOf date when you quote a balance, and say the balance is not reconciled when balanceReconciled is false.",
   input: z.strictObject({}),
   async handler(q): Promise<AccountSummary[]> {
     const { rows } = await q.query(
@@ -76,7 +78,7 @@ export const listAccounts = defineDataTool({
       displayName: a.display_name,
       bank: a.bank,
       currency: a.currency,
-      ibanMasked: maskIban(a.iban),
+      ibanMasked: a.bank === CASH_BANK ? null : maskIban(a.iban),
       role: a.role,
       balanceMinorUnits: a.balance_minor_units,
       balanceAsOf: a.balance_as_of,

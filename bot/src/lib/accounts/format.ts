@@ -1,4 +1,4 @@
-import { formatMinorUnits, type Coverage } from 'shared';
+import { CASH_BANK, formatMinorUnits, type Coverage } from 'shared';
 import type { MemberAccount } from '../memberAccounts';
 
 const BANK_NAMES: Record<string, string> = {
@@ -7,6 +7,7 @@ const BANK_NAMES: Record<string, string> = {
   monobank: 'monobank',
   swedbank: 'Swedbank',
   privatbank: 'PrivatBank',
+  cash: 'Cash',
 };
 
 // Telegram HTML needs only these three characters escaped. Everything dynamic
@@ -24,13 +25,16 @@ export const bankName = (bank: string): string => BANK_NAMES[bank] ?? bank;
 // leave a full IBAN sitting in the chat.
 export const maskIban = (iban: string): string => `…${iban.slice(-4)}`;
 
+export const isCash = (account: { bank: string }): boolean =>
+  account.bank === CASH_BANK;
+
 export const formatBalance = (account: MemberAccount): string =>
   `Balance ${code(`${formatMinorUnits(account.balanceMinorUnits, account.currency)} ${account.currency}`)} as of ${code(account.balanceAsOf)}${
     account.balanceReconciled ? '' : ' (not reconciled)'
   }`;
 
 export const accountLabel = (account: MemberAccount): string =>
-  `${account.displayName} (${maskIban(account.iban)})`;
+  `${account.displayName} (${isCash(account) ? 'cash' : maskIban(account.iban)})`;
 
 export interface AccountSummary {
   account: MemberAccount;
@@ -58,13 +62,18 @@ export function formatAccountList(all: AccountSummary[]): string {
       `${bold(`${index + 1}. ${account.displayName}`)} (${escapeHtml(account.role)})`,
       [
         escapeHtml(bankName(account.bank)),
-        code(maskIban(account.iban)),
+        ...(isCash(account) ? [] : [code(maskIban(account.iban))]),
         escapeHtml(account.currency),
       ].join(' · '),
       formatBalance(account),
-      reconciledUpTo
-        ? `Reconciled up to ${code(reconciledUpTo)}`
-        : 'Not reconciled yet',
+      // Cash has no statements to reconcile against.
+      ...(isCash(account)
+        ? []
+        : [
+            reconciledUpTo
+              ? `Reconciled up to ${code(reconciledUpTo)}`
+              : 'Not reconciled yet',
+          ]),
     ].join('\n'),
   );
   return [

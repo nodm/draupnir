@@ -14,6 +14,12 @@ import {
   handleCoverageCallback,
 } from './lib/commands/accounts';
 import {
+  CASH_ACCOUNT_PREFIX,
+  createCashHandler,
+  handleCashCallback,
+  handleCashText,
+} from './lib/commands/cash';
+import {
   BANK_CALLBACK_PREFIX,
   CONFIRM_CALLBACK_PREFIX,
   createCancelHandler,
@@ -129,6 +135,7 @@ export const handler: SQSHandler = async (event) => {
       accounts: createAccountsHandler(accountDeps),
       coverage: createCoverageHandler(accountDeps),
       newaccount: createNewAccountHandler(accountDeps),
+      cash: createCashHandler(accountDeps),
       cancel: createCancelHandler(accountDeps),
       share: createShareHandler(sharing),
       unshare: createUnshareHandler(sharing),
@@ -141,6 +148,7 @@ export const handler: SQSHandler = async (event) => {
       if (await handleNewAccountText(ctx, text, accountDeps)) return;
       if (await handleSharingText(ctx, text, sharing)) return;
       if (await handleRenameText(ctx, text, sharing)) return;
+      if (await handleCashText(ctx, text, accountDeps)) return;
       await ctx.telegram.sendMessage(ctx.chatId, HELP_TEXT);
     },
     callbacks: {
@@ -155,6 +163,8 @@ export const handler: SQSHandler = async (event) => {
       [UNSHARE_ACCOUNT_PREFIX]: onSharingCallback,
       [UNSHARE_MEMBER_PREFIX]: onSharingCallback,
       [RENAME_ACCOUNT_PREFIX]: onRenameCallback,
+      [CASH_ACCOUNT_PREFIX]: (ctx, query, data) =>
+        handleCashCallback(ctx, query, data, accountDeps),
     },
   });
 

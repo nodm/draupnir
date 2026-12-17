@@ -40,19 +40,19 @@ How the bot uses its tables: [telegram-bot.md](./telegram-bot.md) and
 One bank account. Created through `draupnir.create_account` (there is no insert policy), so
 the creator becomes an owner in the same step. Written by `createAccount` in `shared`.
 
-| Column                        | Type        | Null | Notes                                                                        |
-| ----------------------------- | ----------- | ---- | ---------------------------------------------------------------------------- |
-| `id`                          | text        | no   | Primary key.                                                                 |
-| `bank`                        | text        | no   | `seb`, `revolut`, `monobank`, `swedbank` or `privatbank` (check constraint). |
-| `iban`                        | text        | no   | Unique across all accounts, canonical form (no spaces).                      |
-| `currency`                    | text        | no   | Account currency, ISO 4217 code.                                             |
-| `display_name`                | text        | no   | The name the owner gave it, up to 60 characters in chat.                     |
-| `opened_on`                   | date        | no   | The date `opening_balance_minor_units` is the balance on.                    |
-| `opening_balance_minor_units` | bigint      | no   | Starting point statements are reconciled against.                            |
-| `created_at`                  | timestamptz | no   | Default `now()`.                                                             |
-| `balance_minor_units`         | bigint      | no   | Opening balance plus every transaction's amount minus fee.                   |
-| `balance_as_of`               | date        | no   | The day the balance last changed (`opened_on` if never).                     |
-| `balance_reconciled`          | boolean     | no   | History continuous from the opening balance.                                 |
+| Column                        | Type        | Null | Notes                                                                                |
+| ----------------------------- | ----------- | ---- | ------------------------------------------------------------------------------------ |
+| `id`                          | text        | no   | Primary key.                                                                         |
+| `bank`                        | text        | no   | `seb`, `revolut`, `monobank`, `swedbank`, `privatbank` or `cash` (check constraint). |
+| `iban`                        | text        | no   | Unique across all accounts, canonical form (no spaces). `CASH-<uuid>` for cash.      |
+| `currency`                    | text        | no   | Account currency, ISO 4217 code.                                                     |
+| `display_name`                | text        | no   | The name the owner gave it, up to 60 characters in chat.                             |
+| `opened_on`                   | date        | no   | The date `opening_balance_minor_units` is the balance on.                            |
+| `opening_balance_minor_units` | bigint      | no   | Starting point statements are reconciled against.                                    |
+| `created_at`                  | timestamptz | no   | Default `now()`.                                                                     |
+| `balance_minor_units`         | bigint      | no   | Opening balance plus every transaction's amount minus fee.                           |
+| `balance_as_of`               | date        | no   | The day the balance last changed (`opened_on` if never).                             |
+| `balance_reconciled`          | boolean     | no   | History continuous from the opening balance.                                         |
 
 - Access: select for any member; update and delete for owners.
 - The three balance columns are recomputed by every import and rebuild, never incremented. A trigger starts a new account at its opening balance, as of `opened_on`, reconciled.
@@ -173,6 +173,9 @@ The common, derived, rebuildable layer: what queries and the assistant use.
 - Unique `(account_id, dedup_key)` (what makes re-imports safe) and `(id, account_id)`.
 - Two check constraints keep the foreign-currency and fx-fee pairs both set or both null.
 - Access: members read; owners write. Written by `ingestion` (derive) and `rebuildAccount`.
+- A cash account's rows are written by `setCashBalance` in `shared` when an owner changes the
+  amount: `description` `balance adjustment`, `dedup_key` `manual:<uuid>`, and no raw row.
+  Rebuild and backfill refuse cash accounts, which would otherwise lose these rows.
 
 ### `transaction_sources`
 

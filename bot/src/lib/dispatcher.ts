@@ -45,6 +45,7 @@ export const HELP_TEXT = [
   'Commands:',
   '/accounts - your accounts',
   '/newaccount - create an account',
+  '/cash - set the amount of a cash account',
   '/coverage - covered periods and gaps',
   '/renameaccount - rename an account',
   '/share - share an account',

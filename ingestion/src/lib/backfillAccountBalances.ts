@@ -1,5 +1,6 @@
 import type { RDSDataClient } from '@aws-sdk/client-rds-data';
 import {
+  CASH_BANK,
   executeStatement,
   recomputeAccountBalance,
   withCaller,
@@ -7,7 +8,10 @@ import {
   type DataApiConfig,
 } from 'shared';
 import { deriveTransactions } from './derive';
-import { RebuildAccountNotFoundError } from './rebuildAccount';
+import {
+  CashAccountRebuildError,
+  RebuildAccountNotFoundError,
+} from './rebuildAccount';
 import { batchInsert } from './statementWrites';
 import { loadStoredRawRows } from './storedRawRows';
 
@@ -46,12 +50,17 @@ export async function backfillAccountBalances(
     const { rows: accountRows } = await executeStatement(
       client,
       config,
-      'SELECT id, iban FROM accounts WHERE id = :accountId FOR UPDATE',
+      'SELECT id, bank, iban FROM accounts WHERE id = :accountId FOR UPDATE',
       { accountId },
       transactionId,
     );
-    const account = accountRows[0] as { id: string; iban: string } | undefined;
+    const account = accountRows[0] as
+      | { id: string; bank: string; iban: string }
+      | undefined;
     if (!account) throw new RebuildAccountNotFoundError(accountId);
+    if (account.bank === CASH_BANK) {
+      throw new CashAccountRebuildError(accountId);
+    }
 
     const { filesInOrder } = await loadStoredRawRows(
       client,

@@ -55,6 +55,12 @@ vi.mock('./lib/commands/renameAccount', () => ({
   handleRenameCallback: vi.fn(),
   handleRenameText: vi.fn(),
 }));
+vi.mock('./lib/commands/cash', () => ({
+  CASH_ACCOUNT_PREFIX: 'ca',
+  createCashHandler: vi.fn(),
+  handleCashCallback: vi.fn(),
+  handleCashText: vi.fn(),
+}));
 vi.mock('./lib/commands/unlink', () => ({ createUnlinkHandler: vi.fn() }));
 vi.mock('./lib/linking/config', () => ({ loadLinkConfigFromEnv: () => ({}) }));
 vi.mock('./lib/linking/linkStore', () => ({ createLinkStore: () => ({}) }));
