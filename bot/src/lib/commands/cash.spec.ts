@@ -50,10 +50,10 @@ afterAll(async () => {
   await db.close();
 });
 
-function user(sub: string) {
+function user(sub: string, updateId?: number) {
   const sendMessage = vi.fn().mockResolvedValue({});
   const ctx: LinkedContext = {
-    update: {} as never,
+    update: (updateId === undefined ? {} : { update_id: updateId }) as never,
     chatId: 1,
     telegramUserId: 1,
     telegram: {
@@ -149,6 +149,85 @@ describe('/cash', () => {
     ]);
   });
 
+  it('does not apply a redelivered update again', async () => {
+    const alice = user('alice', 77);
+    await alice.createCash('Wallet', '500');
+    await alice.cash();
+    await alice.say('300');
+    const { id } = (await db.query<{ id: string }>(`SELECT id FROM accounts`))
+      .rows[0] as { id: string };
+    await db.exec(
+      `INSERT INTO account_members (account_id, user_id, role) VALUES ('${id}', 'bob', 'owner')`,
+    );
+    const bob = user('bob', 78);
+    await bob.cash();
+    await bob.say('50');
+
+    // The worker stopped before clearing alice's dialogue: update 77 comes again.
+    await alice.cash();
+    await alice.say('300');
+
+    expect(await balances()).toEqual([['Wallet', 5000]]);
+  });
+
+  it('tells two accounts of the same name apart', async () => {
+    const u = user('alice');
+    await u.createCash('Wallet', '100');
+    await u.createCash('Wallet', '200');
+
+    await u.cash();
+
+    const labels = u.sendMessage.mock.calls
+      .at(-1)?.[2]
+      ?.replyMarkup.inline_keyboard.flat()
+      .map((b: { text: string }) => b.text);
+    expect(new Set(labels).size).toBe(2);
+    await createAccountsHandler(deps)(u.ctx, '');
+    expect(u.lastText().match(/<code>…\w{4}<\/code>/g)).toHaveLength(2);
+  });
+
+  it('asks the amount again when the same account is chosen again', async () => {
+    const u = user('alice');
+    await u.createCash('Home', '100');
+    await u.createCash('Wallet', '50');
+    await u.cash();
+    const data = u.button('Wallet');
+    const other = u.button('Home');
+
+    await u.press(data);
+    await u.press(data); // the first prompt never arrived
+
+    expect(u.lastText()).toContain('Wallet holds 50.00 EUR');
+    await u.press(other); // a different account once one is chosen
+    expect(u.lastText()).toContain('expired');
+  });
+
+  it('clears the dialogue when the chosen account is no longer owned', async () => {
+    const u = user('alice');
+    await u.createCash('Home', '100');
+    await u.createCash('Wallet', '50');
+    await u.cash();
+    const data = u.button('Wallet');
+    await db.exec(
+      `INSERT INTO account_members (account_id, user_id, role) SELECT id, 'bob', 'owner' FROM accounts`,
+    );
+    await db.exec(`DELETE FROM account_members WHERE user_id = 'alice'`);
+
+    await u.press(data);
+
+    expect(u.lastText()).toContain('Send /cash to start again');
+    expect(await u.say('10')).toBe(false);
+  });
+
+  it('refuses a currency code that does not exist', async () => {
+    const u = user('alice');
+    await createNewAccountHandler(deps)(u.ctx, '');
+    await handleNewAccountCallback(u.ctx, query, u.button('Cash'), deps);
+    await handleNewAccountText(u.ctx, 'EUO', deps);
+
+    expect(u.lastText()).toContain('not a currency code');
+  });
+
   it('points a user without a cash account at /newaccount', async () => {
     const u = user('nobody');
     await u.cash();
@@ -163,8 +242,8 @@ describe('other commands', () => {
 
     await createAccountsHandler(deps)(u.ctx, '');
 
-    expect(u.lastText()).toContain('Cash · EUR');
-    expect(u.lastText()).not.toMatch(/…|[Rr]econciled/);
+    expect(u.lastText()).toMatch(/Cash · <code>…\w{4}<\/code> · EUR/);
+    expect(u.lastText()).not.toMatch(/[Rr]econciled/);
   });
 
   it('has no coverage for a cash account', async () => {

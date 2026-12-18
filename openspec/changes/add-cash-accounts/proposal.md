@@ -36,6 +36,7 @@ Deliberately not done:
 Code: `shared` (migration, account functions, `list_accounts`), `bot` (commands, upload,
 formatting), `ingestion` (rebuild and backfill guards). No new AWS resources.
 
-Prod: one additive migration that widens the `accounts.bank` check. No row is read or
-rewritten, and nothing is replaced. The change is under `shared/`, so every Lambda
+Prod: one additive migration that widens the `accounts.bank` check. No row is rewritten and
+nothing is replaced. Adding the new check scans `accounts` once, under a lock that blocks
+reads and writes of that table while it runs (a few rows here, so it is brief). The change is under `shared/`, so every Lambda
 redeploys and the migration runs in the same `infra:up`.

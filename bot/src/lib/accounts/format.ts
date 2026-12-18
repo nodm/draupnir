@@ -33,8 +33,13 @@ export const formatBalance = (account: MemberAccount): string =>
     account.balanceReconciled ? '' : ' (not reconciled)'
   }`;
 
+// What tells two accounts of the same name apart: the last 4 characters of the
+// IBAN, or of the account id for cash (which has no IBAN).
+export const accountRef = (account: MemberAccount): string =>
+  isCash(account) ? `…${account.id.slice(-4)}` : maskIban(account.iban);
+
 export const accountLabel = (account: MemberAccount): string =>
-  `${account.displayName} (${isCash(account) ? 'cash' : maskIban(account.iban)})`;
+  `${account.displayName} (${isCash(account) ? 'cash ' : ''}${accountRef(account)})`;
 
 export interface AccountSummary {
   account: MemberAccount;
@@ -62,7 +67,7 @@ export function formatAccountList(all: AccountSummary[]): string {
       `${bold(`${index + 1}. ${account.displayName}`)} (${escapeHtml(account.role)})`,
       [
         escapeHtml(bankName(account.bank)),
-        ...(isCash(account) ? [] : [code(maskIban(account.iban))]),
+        code(accountRef(account)),
         escapeHtml(account.currency),
       ].join(' · '),
       formatBalance(account),

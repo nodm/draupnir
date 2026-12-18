@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { RDSDataClient } from '@aws-sdk/client-rds-data';
 import type { CallbackQuery } from '@grammyjs/types';
 import {
@@ -8,7 +8,7 @@ import {
   setCashBalance,
   type DataApiConfig,
 } from 'shared';
-import { isCash } from '../accounts/format';
+import { accountLabel, isCash } from '../accounts/format';
 import { createConversationStore } from '../conversations';
 import type { CommandHandler, LinkedContext } from '../dispatcher';
 import { listMemberAccounts, type MemberAccount } from '../memberAccounts';
@@ -80,7 +80,7 @@ export function createCashHandler(deps: CashDeps): CommandHandler {
       replyMarkup: {
         inline_keyboard: accounts.map((a) => [
           {
-            text: `${a.displayName} (${a.currency})`,
+            text: `${accountLabel(a)} ${a.currency}`,
             callback_data: `${CASH_ACCOUNT_PREFIX}:${nonce}:${a.id}`,
           },
         ]),
@@ -137,6 +137,8 @@ export async function handleCashText(
       ctx.sub,
       { accountId: account.id, balanceMinorUnits: amount },
       (deps.now ?? (() => new Date()))(),
+      // Telegram redelivers the same update id, so a retry changes nothing.
+      `tg-${ctx.update.update_id ?? randomUUID()}`,
     );
     await store(deps, ctx.sub).clear();
     await ctx.telegram.sendMessage(
@@ -171,7 +173,10 @@ export async function handleCashCallback(
   if (
     conversation?.kind !== CASH_KIND ||
     conversation.state.nonce !== nonce ||
-    conversation.state.step !== 'account'
+    !['account', 'amount'].includes(conversation.state.step) ||
+    // Once an account is chosen, only that same choice may come again.
+    (conversation.state.step === 'amount' &&
+      conversation.state.accountId !== value)
   ) {
     await telegram.sendMessage(chatId, EXPIRED);
     return;
@@ -180,9 +185,15 @@ export async function handleCashCallback(
     (a) => a.id === value,
   );
   if (!account) {
-    await telegram.sendMessage(chatId, UNAVAILABLE);
+    // Nothing is left to press, so do not wait for an answer.
+    await store(deps, ctx.sub).clear();
+    await telegram.sendMessage(
+      chatId,
+      `${UNAVAILABLE} Send /cash to start again.`,
+    );
     return;
   }
+  // The same press again (a retry after the prompt failed to send) asks again.
   await store(deps, ctx.sub).set<CashState>(CASH_KIND, {
     nonce,
     step: 'amount',

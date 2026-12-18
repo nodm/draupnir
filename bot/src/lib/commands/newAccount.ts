@@ -11,6 +11,7 @@ import {
   formatMinorUnits,
   InvalidAccountInputError,
   InvalidBankError,
+  isIsoCurrency,
   isSupportedBank,
   isValidIban,
   isValidIsoDate,
@@ -216,9 +217,13 @@ function checkAnswer(
     }
     case 'currency': {
       const currency = value.toUpperCase();
-      return /^[A-Z]{3}$/.test(currency)
-        ? { value: { currency } }
-        : { error: 'Use a 3-letter currency code such as EUR or USD.' };
+      if (!/^[A-Z]{3}$/.test(currency)) {
+        return { error: 'Use a 3-letter currency code such as EUR or USD.' };
+      }
+      // Cash is checked against the ISO 4217 list, so a typo is caught now.
+      return answers.bank === CASH_BANK && !isIsoCurrency(currency)
+        ? { error: `${currency} is not a currency code. Try EUR or USD.` }
+        : { value: { currency } };
     }
     case 'name':
       return value.length > 0 && value.length <= MAX_DISPLAY_NAME_LENGTH
@@ -360,6 +365,8 @@ export async function handleNewAccountCallback(
           balanceMinorUnits: a.openingBalanceMinorUnits as number,
         },
         (deps.now ?? (() => new Date()))(),
+        // The dialogue's own id: a retried confirmation finds this account.
+        state.nonce,
       );
       await store(deps, ctx.sub).clear();
       await telegram.sendMessage(

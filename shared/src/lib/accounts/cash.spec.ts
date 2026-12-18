@@ -117,4 +117,74 @@ describe('cash accounts', () => {
 
     await expect(set('alice', id, -1)).rejects.toThrow('balanceMinorUnits');
   });
+
+  it('applies a retried request once and keeps a newer amount', async () => {
+    const { id } = await create();
+    const at = (day: string, amount: number, owner: string, req: string) =>
+      setCashBalance(
+        client,
+        config,
+        owner,
+        { accountId: id, balanceMinorUnits: amount },
+        new Date(`2026-12-${day}T10:00:00Z`),
+        req,
+      );
+    await db.exec(
+      `INSERT INTO account_members (account_id, user_id, role) VALUES ('${id}', 'bob', 'owner')`,
+    );
+
+    expect(await at('02', 32000, 'alice', 'update-1')).toEqual({
+      changeMinorUnits: -18000,
+    });
+    await at('03', 10000, 'bob', 'update-2'); // another owner moves on
+    // The first request is delivered again: it must not undo bob's change.
+    expect(await at('04', 32000, 'alice', 'update-1')).toEqual({
+      changeMinorUnits: -18000,
+    });
+
+    expect(await amounts()).toEqual([-18000, -22000]);
+    expect(await list()).toMatchObject([{ balanceMinorUnits: 10000 }]);
+  });
+
+  it('orders adjustments by when they were applied, whatever the clock says', async () => {
+    const { id } = await create();
+
+    await set('alice', id, 100000, '05');
+    await set('alice', id, 200000, '02'); // earlier clock reading, applied later
+    await set('alice', id, 0, '01');
+
+    const { rows } = await db.query<{ r: string }>(
+      `SELECT running_balance_minor_units::text AS r FROM transactions
+        ORDER BY occurred_at, source_seq, dedup_key, id`,
+    );
+    expect(rows.map((x) => Number(x.r))).toEqual([100000, 200000, 0]);
+  });
+
+  it('returns the same account when the creation request is repeated', async () => {
+    const make = () =>
+      createCashAccount(
+        client,
+        config,
+        'alice',
+        { currency: 'EUR', displayName: 'Wallet', balanceMinorUnits: 50000 },
+        new Date('2026-12-01T10:00:00Z'),
+        'confirm-1',
+      );
+
+    const first = await make();
+    const second = await make();
+
+    expect(second.id).toBe(first.id);
+    expect(await list()).toHaveLength(1);
+  });
+
+  it('refuses a currency that is not an ISO 4217 code', async () => {
+    await expect(
+      createCashAccount(client, config, 'alice', {
+        currency: 'EUO',
+        displayName: 'Wallet',
+        balanceMinorUnits: 0,
+      }),
+    ).rejects.toThrow('currency');
+  });
 });

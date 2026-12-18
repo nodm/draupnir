@@ -19,8 +19,15 @@ See proposal.md. Balances are recomputed from stored transactions
 - **`iban` holds `CASH-<uuid>`.** It keeps `NOT NULL UNIQUE` as it is, so the migration
   only widens a check. It fails IBAN validation, so no statement can match it.
 - **`cash` is not in `BANKS`.** That list drives parsers and `Record<Bank, ...>` maps.
-- **Entries have `dedup_key = 'manual:<uuid>'`**, `occurred_at = now()`, `source_seq = 0`.
-  A redelivered Telegram update finds a zero difference and stores nothing.
+- **Entries have `dedup_key = 'manual:<request id>'`** and `source_seq = 0`. The request
+  id is the Telegram update id, so a redelivered update finds its own row and changes
+  nothing, even if another owner set a newer amount in between. (A repeat of an entry that
+  changed nothing leaves no row; it can only set the amount the user asked for.)
+- **`occurred_at` is assigned under the lock**: never earlier than the account's latest
+  entry plus 1 ms, so the order of entries is the order they were applied.
+- **The placeholder IBAN is `CASH-<sub>-<dialogue nonce>`.** A retried confirmation hits
+  the unique IBAN and returns the account the first attempt created.
+- **Currencies are checked against the ISO 4217 list** before a cash account is created.
 
 Backward compatibility: deployed code never writes `cash`, and the widened check accepts
 every value it does write.
@@ -36,3 +43,7 @@ No resource is replaced.
 - An ATM withdrawal counts as outgoing on the bank and incoming on cash in totals.
 - Rolling back the code leaves cash rows that old code lists with the raw bank value.
   The migration stays.
+- **Rollback must keep migration 0022 registered** (the runner refuses an applied migration
+  it does not know) **and keep the rebuild guard**: code without it erases a cash account's
+  entries if rebuild is invoked for it. If the guard has to go, do not invoke
+  `rebuild-account` or the backfill for cash accounts until it is back.

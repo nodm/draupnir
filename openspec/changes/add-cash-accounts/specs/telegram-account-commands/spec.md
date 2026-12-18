@@ -46,10 +46,14 @@ account the caller is not a member of SHALL appear.
 - **WHEN** an account's stored balance is not reconciled
 - **THEN** its balance line says it is not reconciled
 
+#### Scenario: Same-named accounts are told apart
+- **WHEN** a user has two cash accounts with the same name and currency
+- **THEN** `/accounts` and every account picker show a different short reference for each
+
 #### Scenario: Cash account block
 - **WHEN** a user with a cash account sends `/accounts`
-- **THEN** its block shows the name, Cash, currency, role and balance with its date,
-  and no IBAN or reconciliation line
+- **THEN** its block shows the name, Cash, a short account reference, currency, role and
+  balance with its date, and no IBAN or reconciliation line
 
 ### Requirement: Users can create an account through a guided dialogue
 `/newaccount` SHALL ask, one step at a time, for:
