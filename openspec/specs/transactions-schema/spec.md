@@ -12,14 +12,15 @@ the ingestion pipeline relies on to avoid double-counting.
 Every `accounts` row SHALL record:
 - a bank identifier restricted to the supported-bank list (`seb`, `revolut`,
   `monobank`, `swedbank`, `privatbank` at the time of writing; adding a bank is a
-  migration plus a parser);
+  migration plus a parser), or `cash` for money held in cash, which has no parser;
 - an `iban` and a currency;
 - a human-readable display name;
 - the date the account was opened (`opened_on`);
 - the opening balance in minor units (`opening_balance_minor_units`).
 
-`iban` SHALL be unique across all accounts, since it identifies exactly one
-bank account; users share an account through membership (see
+A cash account SHALL carry a generated placeholder instead of an IBAN, which no
+statement can name. `iban` SHALL be unique across all accounts, since it identifies exactly one
+account; users share an account through membership (see
 `row-level-authorization`), never by creating a second account row for the
 same IBAN. `accounts` SHALL NOT carry an owner column.
 
@@ -55,6 +56,10 @@ same IBAN. `accounts` SHALL NOT carry an owner column.
 - **THEN** the row's `opened_on` and `opening_balance_minor_units` read those
   values
 
+#### Scenario: Cash account is accepted
+- **WHEN** a row is inserted into `accounts` with `bank = 'cash'`
+- **THEN** the insert succeeds and existing accounts are unchanged
+
 ### Requirement: Transactions are owned rows linked to an account
 Every `transactions` row SHALL record:
 - a foreign key to `accounts`;
@@ -66,8 +71,9 @@ Every `transactions` row SHALL record:
 - a `dedup_key`.
 
 A transaction's visibility SHALL derive from its account's membership; the row
-SHALL NOT carry its own owner column. Every transaction SHALL be linked through
-`transaction_sources` to at least one raw row it was derived from.
+SHALL NOT carry its own owner column. Every transaction of a bank account SHALL be
+linked through `transaction_sources` to at least one raw row it was derived from. A
+cash account's transactions are entered by an owner and have no raw row.
 
 #### Scenario: Transaction references its account's owner
 - **WHEN** a transaction row is inserted referencing an existing account
@@ -82,6 +88,10 @@ SHALL NOT carry its own owner column. Every transaction SHALL be linked through
 - **WHEN** a transaction is derived from a SEB row (no per-row balance in the
   format)
 - **THEN** its `balance_after_minor_units` is null
+
+#### Scenario: Cash adjustment has no source
+- **WHEN** an owner changes a cash account's amount
+- **THEN** the stored transaction has no `transaction_sources` row
 
 ### Requirement: Transactions may carry original-currency and FX-fee metadata
 A `transactions` row MAY record the transaction's original (pre-conversion) currency
