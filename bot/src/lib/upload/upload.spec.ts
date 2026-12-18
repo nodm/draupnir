@@ -34,12 +34,15 @@ beforeAll(async () => {
       ('swed2', 'swedbank', '${SWED_OTHER}', 'EUR', 'Swedbank savings', '2024-01-01', 0),
       ('rev1', 'revolut', 'LT200000000000000001', 'EUR', 'Revolut EUR', '2024-01-01', 0),
       ('rev2', 'revolut', 'LT200000000000000002', 'USD', 'Revolut USD', '2024-01-01', 0),
-      ('shared1', 'revolut', 'LT300000000000000001', 'EUR', 'Shared', '2024-01-01', 0);
+      ('shared1', 'revolut', 'LT300000000000000001', 'EUR', 'Shared', '2024-01-01', 0),
+      ('erin1', 'revolut', 'LT400000000000000009', 'EUR', 'Erin Revolut', '2024-01-01', 0),
+      ('cash1', 'cash', 'CASH-1', 'EUR', 'Wallet', '2024-01-01', 0);
     INSERT INTO account_members (account_id, user_id, role) VALUES
       ('seb1', 'alice', 'owner'), ('seb2', 'alice', 'owner'),
       ('swed1', 'dave', 'owner'), ('swed2', 'dave', 'owner'),
       ('rev1', 'bob', 'owner'), ('rev2', 'bob', 'owner'),
-      ('shared1', 'carol', 'viewer'), ('shared1', 'bob', 'owner');
+      ('shared1', 'carol', 'viewer'), ('shared1', 'bob', 'owner'),
+      ('erin1', 'erin', 'owner'), ('cash1', 'erin', 'owner');
   `);
   const { client } = createPgliteDataApiClient(db, { role: 'draupnir_app' });
   deps = {
@@ -191,6 +194,14 @@ describe('account chosen from buttons', () => {
     expect(t.sendMessage.mock.calls[0]?.[1]).toMatch(
       /Importing into Revolut USD/,
     );
+  });
+
+  it('never offers a cash account', async () => {
+    const { buttons } = await sendAndGetButtons('erin', REVOLUT_CSV);
+
+    expect(buttons.map((b: { text: string }) => b.text)).toEqual([
+      'Erin Revolut (…0009)',
+    ]);
   });
 
   it('keeps button data within Telegram’s 64-byte limit', async () => {

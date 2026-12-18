@@ -327,6 +327,7 @@ describe('runMigrations (pglite)', () => {
       '0019-sparse-retention-schedule',
       '0020-add-swedbank-bank',
       '0021-add-privatbank-bank',
+      '0022-add-cash-bank',
     ]);
   });
 });

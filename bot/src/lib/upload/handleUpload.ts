@@ -5,6 +5,7 @@ import type { DataApiConfig } from 'shared';
 import type { LinkedContext } from '../dispatcher';
 import type { TelegramClient } from '../telegram';
 import type { Retention } from '../retention/retention';
+import { isCash } from '../accounts/format';
 import { listMemberAccounts, type MemberAccount } from '../memberAccounts';
 import { isCsvDocument, MAX_STATEMENT_BYTES } from './files';
 import { isPreconditionFailed, statementObjectKey } from './objectKey';
@@ -42,6 +43,10 @@ async function download(
 const owned = (accounts: MemberAccount[]) =>
   accounts.filter((a) => a.role === 'owner');
 
+// Cash accounts take no statements.
+const bankOnly = (accounts: MemberAccount[]) =>
+  accounts.filter((a) => !isCash(a));
+
 export async function handleDocument(
   ctx: LinkedContext,
   message: Message,
@@ -73,13 +78,15 @@ export async function handleDocument(
     return;
   }
 
-  const accounts = await listMemberAccounts(deps.client, deps.config, sub);
+  const accounts = bankOnly(
+    await listMemberAccounts(deps.client, deps.config, sub),
+  );
   const ownAccounts = owned(accounts);
   if (ownAccounts.length === 0) {
     await refuse(
       accounts.length > 0
         ? 'You can only view the accounts shared with you. An owner has to import statements, or create your own account first with /newaccount.'
-        : 'You have no accounts yet. Create one with /newaccount, then send the statement again.',
+        : 'You have no bank account yet. Create one with /newaccount, then send the statement again.',
     );
     return;
   }
@@ -201,7 +208,7 @@ export async function handleUploadCallback(
   const accountId = offer?.offeredAccountIds[index];
   // Re-check ownership now: it may have changed since the buttons were shown.
   const account = owned(
-    await listMemberAccounts(deps.client, deps.config, sub),
+    bankOnly(await listMemberAccounts(deps.client, deps.config, sub)),
   ).find((a) => a.id === accountId);
   if (!offer || !account) {
     await telegram.sendMessage(

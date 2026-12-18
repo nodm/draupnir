@@ -7,6 +7,7 @@ import {
   accountLabel,
   formatAccountList,
   formatCoverage,
+  isCash,
 } from '../accounts/format';
 
 export interface AccountCommandDeps {
@@ -75,15 +76,19 @@ export function createCoverageHandler(
   deps: AccountCommandDeps,
 ): CommandHandler {
   return async (ctx) => {
-    const accounts = await listMemberAccounts(
-      deps.client,
-      deps.config,
-      ctx.sub,
-    );
-    if (accounts.length === 0) {
+    const all = await listMemberAccounts(deps.client, deps.config, ctx.sub);
+    if (all.length === 0) {
       await ctx.telegram.sendMessage(
         ctx.chatId,
         'You have no accounts yet. Create one with /newaccount.',
+      );
+      return;
+    }
+    const accounts = all.filter((a) => !isCash(a));
+    if (accounts.length === 0) {
+      await ctx.telegram.sendMessage(
+        ctx.chatId,
+        'Cash accounts have no statements, so there is no coverage to show.',
       );
       return;
     }

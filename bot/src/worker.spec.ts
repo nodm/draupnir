@@ -30,6 +30,7 @@ vi.mock('./lib/commands/accounts', () => ({
 vi.mock('./lib/commands/newAccount', () => ({
   BANK_CALLBACK_PREFIX: 'nb',
   CONFIRM_CALLBACK_PREFIX: 'nc',
+  NEW_ACCOUNT_KIND: 'newaccount',
   createCancelHandler: vi.fn(),
   createNewAccountHandler: vi.fn(),
   handleNewAccountCallback: vi.fn(),
@@ -44,6 +45,8 @@ vi.mock('./lib/commands/share', () => ({
   SHARE_ROLE_PREFIX: 'sr',
   UNSHARE_ACCOUNT_PREFIX: 'ua',
   UNSHARE_MEMBER_PREFIX: 'um',
+  SHARE_KIND: 'share',
+  UNSHARE_KIND: 'unshare',
   createShareHandler: vi.fn(),
   createUnshareHandler: vi.fn(),
   handleSharingCallback: vi.fn(),
@@ -51,9 +54,17 @@ vi.mock('./lib/commands/share', () => ({
 }));
 vi.mock('./lib/commands/renameAccount', () => ({
   RENAME_ACCOUNT_PREFIX: 'ra',
+  RENAME_KIND: 'rename',
   createRenameHandler: vi.fn(),
   handleRenameCallback: vi.fn(),
   handleRenameText: vi.fn(),
+}));
+vi.mock('./lib/commands/cash', () => ({
+  CASH_ACCOUNT_PREFIX: 'ca',
+  CASH_KIND: 'cash',
+  createCashHandler: vi.fn(),
+  handleCashCallback: vi.fn(),
+  handleCashText: vi.fn(),
 }));
 vi.mock('./lib/commands/unlink', () => ({ createUnlinkHandler: vi.fn() }));
 vi.mock('./lib/linking/config', () => ({ loadLinkConfigFromEnv: () => ({}) }));

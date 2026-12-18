@@ -28,6 +28,7 @@ In Telegram, open [@BotFather](https://t.me/BotFather):
    ```
    accounts - your accounts
    newaccount - create an account
+   cash - set the amount of a cash account
    coverage - covered periods and gaps
    renameaccount - rename an account
    share - share an account
@@ -180,19 +181,22 @@ last 10 minutes. `/unlink` disconnects the chat again (you must link again to us
 
 ### Accounts
 
-| Command          | What it does                                                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `/accounts`      | Lists your accounts: bank, last 4 characters of the IBAN, currency, your role, its balance, and the date its history is reconciled up to. |
-| `/newaccount`    | Asks bank (buttons), IBAN, currency, name, the date you know the balance, and that balance, then a summary to confirm.                    |
-| `/coverage`      | Imported periods, gaps, and the "reconciled up to" date for an account (asks which one if you have several).                              |
-| `/renameaccount` | Owners only. Pick the account (skipped if you own one), send the new name (up to 60 characters). Other members are told in their chat.    |
-| `/share`         | Owners only. Pick the account, send the person's Google email, pick **viewer** (read) or **owner**. They are told in their chat.          |
-| `/unshare`       | Owners only. Pick the account, then the person to remove (you can remove yourself if another owner remains). They are told.               |
-| `/cancel`        | Abandons the question the bot is asking. Questions also lapse after an hour with no answer.                                               |
+| Command          | What it does                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/accounts`      | Lists your accounts: bank, last 4 characters of the IBAN, currency, your role, its balance, and the date its history is reconciled up to.    |
+| `/newaccount`    | Asks bank (buttons), IBAN, currency, name, the date you know the balance, and that balance, then a summary to confirm.                       |
+| `/cash`          | Owners only. Pick the cash account (skipped if you own one), send the amount you have now. The difference is stored as a balance adjustment. |
+| `/coverage`      | Imported periods, gaps, and the "reconciled up to" date for an account (asks which one if you have several).                                 |
+| `/renameaccount` | Owners only. Pick the account (skipped if you own one), send the new name (up to 60 characters). Other members are told in their chat.       |
+| `/share`         | Owners only. Pick the account, send the person's Google email, pick **viewer** (read) or **owner**. They are told in their chat.             |
+| `/unshare`       | Owners only. Pick the account, then the person to remove (you can remove yourself if another owner remains). They are told.                  |
+| `/cancel`        | Abandons the question the bot is asking. Questions also lapse after an hour with no answer.                                                  |
 
 Notes:
 
 - Full IBANs are never printed, only the last four characters.
+- For cash, choose **Cash** in `/newaccount`: it asks only the currency, a name and the amount
+  you have now. Cash accounts have no IBAN, statements or coverage.
 - An account must keep one owner; removing the last one is refused.
 - To change someone's access, `/unshare` then `/share` again.
 - If `/newaccount` says the IBAN already exists, ask one of its owners to `/share` it with you.

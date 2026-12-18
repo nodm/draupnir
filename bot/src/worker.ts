@@ -14,12 +14,20 @@ import {
   handleCoverageCallback,
 } from './lib/commands/accounts';
 import {
+  CASH_ACCOUNT_PREFIX,
+  CASH_KIND,
+  createCashHandler,
+  handleCashCallback,
+  handleCashText,
+} from './lib/commands/cash';
+import {
   BANK_CALLBACK_PREFIX,
   CONFIRM_CALLBACK_PREFIX,
   createCancelHandler,
   createNewAccountHandler,
   handleNewAccountCallback,
   handleNewAccountText,
+  NEW_ACCOUNT_KIND,
 } from './lib/commands/newAccount';
 import {
   createShareHandler,
@@ -27,8 +35,10 @@ import {
   handleSharingCallback,
   handleSharingText,
   SHARE_ACCOUNT_PREFIX,
+  SHARE_KIND,
   SHARE_ROLE_PREFIX,
   UNSHARE_ACCOUNT_PREFIX,
+  UNSHARE_KIND,
   UNSHARE_MEMBER_PREFIX,
 } from './lib/commands/share';
 import {
@@ -36,7 +46,9 @@ import {
   handleRenameCallback,
   handleRenameText,
   RENAME_ACCOUNT_PREFIX,
+  RENAME_KIND,
 } from './lib/commands/renameAccount';
+import { createConversationStore } from './lib/conversations';
 import { createUnlinkHandler } from './lib/commands/unlink';
 import { loadLinkConfigFromEnv } from './lib/linking/config';
 import { createLinkStore } from './lib/linking/linkStore';
@@ -129,6 +141,7 @@ export const handler: SQSHandler = async (event) => {
       accounts: createAccountsHandler(accountDeps),
       coverage: createCoverageHandler(accountDeps),
       newaccount: createNewAccountHandler(accountDeps),
+      cash: createCashHandler(accountDeps),
       cancel: createCancelHandler(accountDeps),
       share: createShareHandler(sharing),
       unshare: createUnshareHandler(sharing),
@@ -137,10 +150,30 @@ export const handler: SQSHandler = async (event) => {
     onDocument: (ctx, message, document) =>
       handleDocument(ctx, message, document, upload),
     // Free text answers an open dialogue; otherwise it is the help reply.
+    // The open dialogue is read once and only its own handler is asked, so a
+    // message with no dialogue costs one database read.
     onText: async (ctx, text) => {
-      if (await handleNewAccountText(ctx, text, accountDeps)) return;
-      if (await handleSharingText(ctx, text, sharing)) return;
-      if (await handleRenameText(ctx, text, sharing)) return;
+      const open = await createConversationStore(
+        dataApiClient,
+        dataApiConfig,
+        ctx.sub,
+      ).get();
+      const handled = async () => {
+        switch (open?.kind) {
+          case NEW_ACCOUNT_KIND:
+            return handleNewAccountText(ctx, text, accountDeps);
+          case SHARE_KIND:
+          case UNSHARE_KIND:
+            return handleSharingText(ctx, text, sharing);
+          case RENAME_KIND:
+            return handleRenameText(ctx, text, sharing);
+          case CASH_KIND:
+            return handleCashText(ctx, text, accountDeps);
+          default:
+            return false;
+        }
+      };
+      if (await handled()) return;
       await ctx.telegram.sendMessage(ctx.chatId, HELP_TEXT);
     },
     callbacks: {
@@ -155,6 +188,8 @@ export const handler: SQSHandler = async (event) => {
       [UNSHARE_ACCOUNT_PREFIX]: onSharingCallback,
       [UNSHARE_MEMBER_PREFIX]: onSharingCallback,
       [RENAME_ACCOUNT_PREFIX]: onRenameCallback,
+      [CASH_ACCOUNT_PREFIX]: (ctx, query, data) =>
+        handleCashCallback(ctx, query, data, accountDeps),
     },
   });
 

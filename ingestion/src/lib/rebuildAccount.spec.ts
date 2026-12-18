@@ -9,7 +9,12 @@ import {
   type DataApiConfig,
 } from 'shared';
 import { processStatementFile } from './processStatementFile';
-import { rebuildAccount, RebuildAccountNotFoundError } from './rebuildAccount';
+import { backfillAccountBalances } from './backfillAccountBalances';
+import {
+  CashAccountRebuildError,
+  rebuildAccount,
+  RebuildAccountNotFoundError,
+} from './rebuildAccount';
 
 const config: DataApiConfig = {
   resourceArn: 'a',
@@ -296,5 +301,24 @@ describe('rebuildAccount', () => {
     await expect(
       rebuildAccount(client, config, 'stranger', 'R'),
     ).rejects.toBeInstanceOf(RebuildAccountNotFoundError);
+  });
+
+  it.each([
+    ['rebuild', rebuildAccount],
+    ['backfill', backfillAccountBalances],
+  ])('refuses to %s a cash account and keeps its rows', async (_, run) => {
+    await account('C', 'CASH-1', 'cash', 1000);
+    await db.query(
+      `INSERT INTO transactions (account_id, posted_date, amount_minor_units, currency,
+                                 description, dedup_key, occurred_at, source_seq)
+       VALUES ('C', '2026-01-02', -100, 'EUR', 'balance adjustment', 'manual:1', '2026-01-02', 0)`,
+    );
+    const before = await snapshot('C');
+
+    await expect(run(client, config, 'user-1', 'C')).rejects.toBeInstanceOf(
+      CashAccountRebuildError,
+    );
+    expect(await snapshot('C')).toEqual(before);
+    expect(before.transactions).toHaveLength(1);
   });
 });

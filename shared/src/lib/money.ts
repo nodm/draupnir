@@ -34,6 +34,14 @@ const THREE_DECIMAL_CURRENCIES = new Set([
 ]);
 const FOUR_DECIMAL_CURRENCIES = new Set(['CLF', 'UYW']);
 
+// True for an ISO 4217 currency code (case-insensitive), so a typo such as EUO
+// is refused instead of silently becoming a two-decimal currency.
+const ISO_CURRENCIES: ReadonlySet<string> = new Set(
+  Intl.supportedValuesOf('currency'),
+);
+export const isIsoCurrency = (code: string): boolean =>
+  ISO_CURRENCIES.has(code.trim().toUpperCase());
+
 export function minorUnitExponent(currency: string): number {
   const code = currency.trim().toUpperCase();
   if (ZERO_DECIMAL_CURRENCIES.has(code)) return 0;

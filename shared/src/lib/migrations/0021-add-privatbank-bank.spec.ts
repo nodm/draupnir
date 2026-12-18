@@ -21,8 +21,8 @@ describe('0021-add-privatbank-bank', () => {
     await db.close();
   });
 
-  it('is registered last', () => {
-    expect(MIGRATIONS[MIGRATIONS.length - 1]).toBe(m0021);
+  it('is registered', () => {
+    expect(MIGRATIONS).toContain(m0021);
   });
 
   it('accepts every supported bank', async () => {
