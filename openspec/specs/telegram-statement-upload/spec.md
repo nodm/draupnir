@@ -12,7 +12,7 @@ approved with coverage warnings.
 When a linked user sends a document, the bot SHALL accept it only if:
 - it is a CSV;
 - it is within Telegram's bot download limit;
-- the user is an `owner` member of at least one account.
+- the user is an `owner` member of at least one bank account.
 
 The bot SHALL then choose the account:
 - an SEB file whose header IBAN matches exactly one account the user owns is
@@ -20,6 +20,8 @@ The bot SHALL then choose the account:
 - a Swedbank file whose rows name exactly one IBAN, matching exactly one Swedbank
   account the user owns, is attached to that account automatically;
 - otherwise the bot SHALL ask with buttons listing the accounts the user owns.
+
+A cash account SHALL never receive a statement and SHALL NOT be offered.
 
 A pending choice SHALL expire after 1 hour.
 
@@ -50,6 +52,10 @@ A pending choice SHALL expire after 1 hour.
 #### Scenario: Non-CSV document is refused
 - **WHEN** a user sends a PDF
 - **THEN** it is not processed and the bot says only CSV exports are supported
+
+#### Scenario: Cash account is not offered
+- **WHEN** a user who owns a bank account and a cash account sends a CSV
+- **THEN** only the bank account is offered
 
 ### Requirement: Bot uploads use the same ingestion path as every other upload
 The bot SHALL store an accepted file in the statement upload bucket at

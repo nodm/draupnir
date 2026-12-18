@@ -27,7 +27,7 @@ caller identity SHALL return an error and SHALL NOT query the database.
 `list_accounts` SHALL take no input and return every account the caller is a
 member of, each with:
 - id, display name, bank, currency;
-- the IBAN masked to its last 4 characters;
+- the IBAN masked to its last 4 characters, or null for a cash account;
 - the caller's role;
 - the "reconciled up to" date;
 - the account's current balance in minor units, the date it is as of, and whether
@@ -50,6 +50,10 @@ false.
 #### Scenario: Viewer sees the balance
 - **WHEN** a viewer calls `list_accounts` for a shared account
 - **THEN** the same balance, date and flag are returned as for the owner
+
+#### Scenario: Cash account has no IBAN
+- **WHEN** a member calls `list_accounts` and one account is a cash account
+- **THEN** that account's bank is `cash`, its masked IBAN is null, and it carries its balance
 
 ### Requirement: list_transactions filters and paginates
 `list_transactions` SHALL accept these optional inputs:
