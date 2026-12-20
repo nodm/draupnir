@@ -21,7 +21,7 @@ const config: DataApiConfig = {
   database: 'd',
 };
 const fixture = (name: string) =>
-  readFileSync(join(__dirname, 'parsers/__fixtures__', name), 'utf8');
+  readFileSync(join(import.meta.dirname, 'parsers/__fixtures__', name), 'utf8');
 const SEB = fixture('seb.csv');
 const REVOLUT = fixture('revolut.csv');
 const REVOLUT_STATES = fixture('revolut-states.csv');

@@ -66,6 +66,12 @@ pnpm exec nx format:write --all                      # format; CI runs format:ch
 - esbuild Lambda targets bundle dependencies (`thirdParty: true`) and keep `@aws-sdk/*`
   external. `mcp` also keeps `@modelcontextprotocol/*` external; `mcp:install-deps`
   installs them into `dist/mcp`.
+- Lambda bundles are ESM (`format: ["esm"]`, `.mjs` output), so `bot`, `ingestion` and
+  `mcp` are `"type": "module"`. `shared` and `infra` stay CommonJS: `infra` is also the
+  Pulumi program (ts-node, CJS) and imports `shared` under `node16`. The `thirdParty`
+  targets add a banner (`esbuildOptions.banner`) defining `require`, `__filename` and
+  `__dirname` for bundled CJS dependencies; don't use them in app code. In `bot`,
+  `ingestion` and `mcp` specs use `import.meta.dirname`.
 - New Lambdas go through `createLambdaFunction` (`infra/lib/lambdaFunction.ts`) so they
   get a log group with retention. New AWS resources pass `{ provider }` (the one
   shared `aws.Provider` from `createAwsProvider`, `infra/lib/provider.ts`) for tags and region.

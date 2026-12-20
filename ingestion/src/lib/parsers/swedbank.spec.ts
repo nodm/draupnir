@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { normalizeRows, parseStatement, readSwedbankTable } from './swedbank';
 
 const read = (name: string) =>
-  readFileSync(join(__dirname, '__fixtures__', name), 'utf8');
+  readFileSync(join(import.meta.dirname, '__fixtures__', name), 'utf8');
 const current = read('swedbank.csv');
 const savings = read('swedbank-savings.csv');
 

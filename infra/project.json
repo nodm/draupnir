@@ -19,7 +19,12 @@
         "main": "infra/src/preSignUpTrigger.ts",
         "tsConfig": "infra/tsconfig.json",
         "platform": "node",
-        "format": ["cjs"],
+        "format": ["esm"],
+        "esbuildOptions": {
+          "outExtension": {
+            ".js": ".mjs"
+          }
+        },
         "external": ["@aws-sdk/*"],
         "generatePackageJson": true
       }
@@ -33,7 +38,15 @@
         "tsConfig": "infra/tsconfig.json",
         "thirdParty": true,
         "platform": "node",
-        "format": ["cjs"],
+        "format": ["esm"],
+        "esbuildOptions": {
+          "outExtension": {
+            ".js": ".mjs"
+          },
+          "banner": {
+            "js": "import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);"
+          }
+        },
         "external": ["@aws-sdk/*"],
         "generatePackageJson": true
       }
@@ -43,9 +56,18 @@
       "dependsOn": [
         "build-pre-sign-up-trigger",
         "build-migrate-database",
-        { "projects": ["ingestion"], "target": "build" },
-        { "projects": ["bot"], "target": "build" },
-        { "projects": ["mcp"], "target": "install-deps" }
+        {
+          "projects": ["ingestion"],
+          "target": "build"
+        },
+        {
+          "projects": ["bot"],
+          "target": "build"
+        },
+        {
+          "projects": ["mcp"],
+          "target": "install-deps"
+        }
       ],
       "options": {
         "command": "pulumi preview",
@@ -57,9 +79,18 @@
       "dependsOn": [
         "build-pre-sign-up-trigger",
         "build-migrate-database",
-        { "projects": ["ingestion"], "target": "build" },
-        { "projects": ["bot"], "target": "build" },
-        { "projects": ["mcp"], "target": "install-deps" }
+        {
+          "projects": ["ingestion"],
+          "target": "build"
+        },
+        {
+          "projects": ["bot"],
+          "target": "build"
+        },
+        {
+          "projects": ["mcp"],
+          "target": "install-deps"
+        }
       ],
       "options": {
         "command": "pulumi up --yes",

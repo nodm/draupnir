@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateStatementFile } from './validateStatement';
 
-const fixtureDir = join(__dirname, '../parsers/__fixtures__');
+const fixtureDir = join(import.meta.dirname, '../parsers/__fixtures__');
 const read = (name: string) => readFileSync(join(fixtureDir, name), 'utf8');
 const seb = read('seb.csv');
 const revolut = read('revolut.csv');

@@ -4,7 +4,7 @@ import { computeHashDedupKey } from '../dedupKey';
 import { parseStatement } from './privatbank';
 
 const read = (name: string) =>
-  readFileSync(join(__dirname, '__fixtures__', name), 'utf8');
+  readFileSync(join(import.meta.dirname, '__fixtures__', name), 'utf8');
 const uah = read('privatbank-uah.csv');
 const eur = read('privatbank-eur.csv');
 const IBAN = 'UA100000000000000099';

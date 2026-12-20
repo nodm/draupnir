@@ -18,7 +18,7 @@ const config: DataApiConfig = {
   database: 'd',
 };
 const REVOLUT = readFileSync(
-  join(__dirname, 'parsers/__fixtures__/revolut.csv'),
+  join(import.meta.dirname, 'parsers/__fixtures__/revolut.csv'),
   'utf8',
 );
 const HEADER = REVOLUT.split('\n')[0] as string;
