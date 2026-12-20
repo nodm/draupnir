@@ -161,7 +161,7 @@ export function createMcpApi(
     'mcp-oauth',
     {
       role: oauthRole.arn,
-      runtime: aws.lambda.Runtime.NodeJS24dX,
+      runtime: aws.lambda.Runtime.NodeJS26dX,
       handler: 'oauth.handler',
       timeout: OAUTH_FUNCTION_TIMEOUT_SECONDS,
       code: new pulumi.asset.FileArchive('../dist/mcp'),
