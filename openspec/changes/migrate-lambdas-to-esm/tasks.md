@@ -19,5 +19,5 @@
 ## 4. Verify and deploy
 
 - [x] 4.1 Run `pnpm exec nx run-many -t lint typecheck test build` and `pnpm exec nx format:check --all` and verify all pass
-- [x] 4.2 Run `pnpm exec nx run infra:preview` and verify it shows only `~code` updates for the 10 Lambdas plus the `migrate-database` invocation re-run: no replaces or deletes, no `handler` or `runtime` diff, no data store touched
+- [x] 4.2 Run `pnpm exec nx run infra:preview` and verify it shows only `~code` updates for the 10 Lambdas plus the `migrate-database` Invocation replace (trigger hash): no other replaces or deletes, no `handler` diff, no data store touched
 - [ ] 4.3 The owner deploys from an up-to-date `main` (after #114 is deployed), starting with the `infra:preview` read, then smoke-tests: bot reply, statement upload and import, an MCP tool call, sign-in

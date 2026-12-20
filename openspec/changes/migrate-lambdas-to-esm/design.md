@@ -64,7 +64,7 @@
 - **`@types/node` to `^26`**, here because ESM-only APIs such as `import.meta.dirname`
   type-check against the new types. Typecheck every project.
 - **Migration hash** reads `migrateDatabase.mjs`. The hash changes anyway because the bundle
-  changes, so the invocation re-runs once.
+  changes, so the invocation is replaced, which re-runs it once.
 
 ## Risks / Trade-offs
 
@@ -79,9 +79,10 @@
   single bundled file.
 - `infra:preview` must show only Lambda `~code` updates: `pre-sign-up-trigger`,
   `bot-webhook`, `bot-worker`, `bot-callback`, `bot-retention`, `migrate-database`,
-  `ingest`, `rebuild-account`, `mcp`, `mcp-oauth`, plus the re-run of the
-  `migrate-database` invocation. Nothing replaced or deleted; a `handler` or `runtime` diff
-  would be unexpected.
+  `ingest`, `rebuild-account`, `mcp`, `mcp-oauth`. The `migrate-database` Invocation shows
+  as a replace (`+-`): its `triggers` hash changes with the bundle. It is an invoke
+  resource, not a data store, and the runner is idempotent. Nothing else is replaced or
+  deleted, and no `handler` diff appears. A `runtime` diff means #114 isn't deployed yet.
 
 ## Migration Plan
 

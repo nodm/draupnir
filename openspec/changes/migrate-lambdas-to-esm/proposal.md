@@ -47,6 +47,7 @@ Code: `*/project.json` esbuild targets, `*/package.json`, `*/tsconfig*.json`, ro
 that use `__dirname`. No application logic changes.
 
 Prod: no data, schema or resource changes. `infra:preview` shows only Lambda `~code`
-updates; the `migrate-database` invocation re-runs once because its bundle hash changes
-(idempotent, no-op when nothing is pending). Needs #114 deployed first (runtime
+updates; the `migrate-database` Invocation is replaced (re-runs once) because its bundle hash
+changes; it is an invoke resource, not a data store, and idempotent (no-op when nothing is
+pending). Needs #114 deployed first (runtime
 `nodejs26.x`). Rollback: revert and redeploy.
