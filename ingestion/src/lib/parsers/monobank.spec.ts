@@ -4,7 +4,7 @@ import { computeHashDedupKey } from '../dedupKey';
 import { parseStatement } from './monobank';
 
 const fixture = readFileSync(
-  join(__dirname, '__fixtures__/monobank.csv'),
+  join(import.meta.dirname, '__fixtures__/monobank.csv'),
   'utf8',
 );
 const uploadAccountIban = 'UA100000000000000099';

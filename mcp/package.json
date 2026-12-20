@@ -2,7 +2,7 @@
   "name": "mcp",
   "version": "0.0.1",
   "private": true,
-  "type": "commonjs",
+  "type": "module",
   "main": "./handler.cjs",
   "types": "./src/handler.d.ts",
   "dependencies": {

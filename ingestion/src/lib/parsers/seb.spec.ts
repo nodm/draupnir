@@ -8,7 +8,10 @@ const normalizedRows = (contents: string) =>
     row.normalized ? [row.normalized] : [],
   );
 
-const fixture = readFileSync(join(__dirname, '__fixtures__/seb.csv'), 'utf8');
+const fixture = readFileSync(
+  join(import.meta.dirname, '__fixtures__/seb.csv'),
+  'utf8',
+);
 
 const TITLE_LINE =
   '"SĄSKAITOS  (LT100000000000000001) IŠRAŠAS (UŽ LAIKOTARPĮ: 2026-08-29-2026-08-29)";';

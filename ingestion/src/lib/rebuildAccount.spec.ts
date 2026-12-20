@@ -22,7 +22,7 @@ const config: DataApiConfig = {
   database: 'd',
 };
 const fixture = (name: string) =>
-  readFileSync(join(__dirname, 'parsers/__fixtures__', name), 'utf8');
+  readFileSync(join(import.meta.dirname, 'parsers/__fixtures__', name), 'utf8');
 const SEB = fixture('seb.csv');
 const REVOLUT = fixture('revolut.csv');
 // The SEB fixture declares 2026-08-29, so its first file only connects to an

@@ -2,7 +2,7 @@
   "name": "bot",
   "version": "0.0.1",
   "private": true,
-  "type": "commonjs",
+  "type": "module",
   "main": "./webhook.cjs",
   "types": "./src/webhook.d.ts",
   "dependencies": {

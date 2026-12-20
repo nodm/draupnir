@@ -4,7 +4,7 @@ import { computeHashDedupKey } from '../dedupKey';
 import { parseStatement } from './revolut';
 
 const read = (name: string) =>
-  readFileSync(join(__dirname, '__fixtures__', name), 'utf8');
+  readFileSync(join(import.meta.dirname, '__fixtures__', name), 'utf8');
 const fixture = read('revolut.csv');
 const states = read('revolut-states.csv');
 const uploadAccountIban = 'LT100000000000000099';
