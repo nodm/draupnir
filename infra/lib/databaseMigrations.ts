@@ -27,7 +27,7 @@ export interface DatabaseMigrations {
 // the runner is idempotent.
 function bundleChecksum(): string {
   return createHash('sha256')
-    .update(readFileSync(`${MIGRATION_BUNDLE_DIR}/migrateDatabase.cjs`))
+    .update(readFileSync(`${MIGRATION_BUNDLE_DIR}/migrateDatabase.mjs`))
     .digest('hex');
 }
 
