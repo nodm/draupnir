@@ -27,7 +27,7 @@ Supported banks: SEB, Swedbank, Revolut, monobank, PrivatBank.
 
 ## Develop
 
-Needs Node.js 24 and pnpm.
+Needs Node.js 26 and pnpm.
 
 ```bash
 pnpm install

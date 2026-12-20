@@ -237,7 +237,7 @@ export function createIngestionPipeline(
     'ingest',
     {
       role: role.arn,
-      runtime: aws.lambda.Runtime.NodeJS24dX,
+      runtime: aws.lambda.Runtime.NodeJS26dX,
       handler: 'handler.handler',
       timeout: INGEST_FUNCTION_TIMEOUT_SECONDS,
       code: new pulumi.asset.FileArchive('../dist/ingestion'),
@@ -284,7 +284,7 @@ export function createIngestionPipeline(
     'rebuild-account',
     {
       role: rebuildRole.arn,
-      runtime: aws.lambda.Runtime.NodeJS24dX,
+      runtime: aws.lambda.Runtime.NodeJS26dX,
       handler: 'rebuildAccount.handler',
       timeout: REBUILD_FUNCTION_TIMEOUT_SECONDS,
       memorySize: REBUILD_FUNCTION_MEMORY_MB,

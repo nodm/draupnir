@@ -83,7 +83,7 @@ export function createLambdaRoute(
     config.name,
     {
       role: role.arn,
-      runtime: aws.lambda.Runtime.NodeJS24dX,
+      runtime: aws.lambda.Runtime.NodeJS26dX,
       handler: config.handler,
       timeout: config.timeoutSeconds,
       memorySize: config.memorySizeMb,

@@ -8,7 +8,7 @@ context: |
   Telegram bot, land in S3, are imported by an SQS-triggered Lambda into Aurora PostgreSQL
   (RDS Data API, row-level security), and are exposed to Claude by a remote MCP server.
   Stack: TypeScript, Nx + pnpm monorepo (shared lib; ingestion, bot, mcp, infra apps),
-  AWS Lambda on Node.js 24, Pulumi (stack prod, eu-north-1), Vitest with pglite for DB tests.
+  AWS Lambda on Node.js 26, Pulumi (stack prod, eu-north-1), Vitest with pglite for DB tests.
   Constraints:
   - Prod holds real bank data that cannot be re-created. Migrations are additive and
     backward compatible; nothing may replace or wipe Aurora, the buckets or the queues.

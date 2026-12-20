@@ -48,7 +48,7 @@ export function createAuthPool(provider: aws.Provider): AuthPool {
     'pre-sign-up-trigger',
     {
       role: preSignUpRole.arn,
-      runtime: aws.lambda.Runtime.NodeJS24dX,
+      runtime: aws.lambda.Runtime.NodeJS26dX,
       handler: 'preSignUpTrigger.handler',
       code: new pulumi.asset.FileArchive('../dist/infra/preSignUpTrigger'),
       environment: {

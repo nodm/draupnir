@@ -76,7 +76,7 @@ export function createDatabaseMigrations(
     'migrate-database',
     {
       role: role.arn,
-      runtime: aws.lambda.Runtime.NodeJS24dX,
+      runtime: aws.lambda.Runtime.NodeJS26dX,
       handler: 'migrateDatabase.handler',
       timeout: MIGRATE_FUNCTION_TIMEOUT_SECONDS,
       code: new pulumi.asset.FileArchive(MIGRATION_BUNDLE_DIR),
