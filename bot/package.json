@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "main": "./webhook.cjs",
+  "main": "./webhook.mjs",
   "types": "./src/webhook.d.ts",
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "3.1121.0",

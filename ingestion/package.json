@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "main": "./handler.cjs",
+  "main": "./handler.mjs",
   "types": "./src/handler.d.ts",
   "dependencies": {
     "@aws-sdk/client-rds-data": "3.1121.0",
