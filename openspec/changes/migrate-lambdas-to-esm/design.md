@@ -9,8 +9,11 @@
   `FileArchive` of the output directory. Lambda resolves the extension (`.js`, `.mjs`, `.cjs`).
 - `infra/lib/databaseMigrations.ts` hashes `migrateDatabase.cjs` to decide when to re-run
   the migration invocation.
-- The five packages are `"type": "commonjs"` with `module: commonjs`; `moduleResolution`
-  is `bundler` from `tsconfig.base.json`. Root is already `"type": "module"`. Application
+- The five packages are `"type": "commonjs"`; `bot`, `ingestion`, `mcp` and `shared` use
+  `module: commonjs`, `infra` uses `module`/`moduleResolution: node16`. Elsewhere
+  `moduleResolution` is `bundler` from `tsconfig.base.json`. `infra` is also the Pulumi
+  program, which `pulumi` runs through ts-node as CommonJS, and `infra/src` (a Lambda
+  source) imports `shared` under `node16` resolution. Root is already `"type": "module"`. Application
   code has no `require`/`__dirname`; only specs use `__dirname`. `bot/scripts/webhook.mjs`
   is already ESM.
 - Runtime is `nodejs26.x` since #114; root `@types/node` is `^22`.
@@ -28,7 +31,7 @@
 ## Decisions
 
 - **Output `.mjs` (via `esbuildOptions.outExtension: {'.js': '.mjs'}`), and `"type": "module"`
-  in the source packages.** AWS's Node.js handler docs recommend ES modules, use `.mjs`
+  in `bot`, `ingestion` and `mcp`.** AWS's Node.js handler docs recommend ES modules, use `.mjs`
   in their examples, and document `.js` plus `"type": "module"` as also supported. `.mjs`
   is ESM whatever the surrounding `package.json` says, so a missing or regenerated output
   `package.json` cannot flip a bundle back to CommonJS. Lambda resolves `handler.handler`
@@ -36,7 +39,13 @@
   keeps TypeScript, vitest and eslint consistent with the bundles. Alternative: default
   `.js` output with `"type": "module"` in the generated `package.json`: fewer options, but
   it depends on that file.
-- **`module: esnext`, keep `moduleResolution: bundler`.** esbuild resolves everything at
+- **`shared` and `infra` stay CommonJS.** `infra` is run by Pulumi through ts-node as
+  CommonJS; ESM there would force `.js` suffixes on every import in `infra/lib`. `infra/src`
+  imports `shared` under `node16` resolution, which rejects an ESM `shared` ("CommonJS
+  module cannot import an ES module"). Both are only bundled, so the Lambda output is ESM
+  anyway: `.mjs` files are ESM beside a `"type": "commonjs"` `package.json`. Alternative:
+  convert both and move Pulumi to an ESM loader; rejected as risk with no runtime benefit.
+- **`module: esnext` in `bot`, `ingestion`, `mcp`; keep `moduleResolution: bundler`.** esbuild resolves everything at
   build time, so `node16`/`nodenext` would only add `.js` suffixes to relative imports.
   `esnext` is enough to allow `import.meta.dirname` in specs.
 - **Banner for CJS interop.** esbuild's ESM output has no `require`, `__dirname` or

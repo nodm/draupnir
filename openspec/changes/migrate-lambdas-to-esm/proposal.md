@@ -9,11 +9,12 @@ SDKs are going, and `@types/node` (`^22`) lags the runtime.
 
 - Bundle the five Lambda targets (`bot`, `ingestion`, `mcp`, `infra` migrate-database and
   pre-sign-up trigger) as ESM instead of CJS.
-- Mark the five packages `"type": "module"` and compile with `module: esnext` (module
-  resolution stays `bundler`), so the bundles, specs and tooling agree.
+- Mark `bot`, `ingestion` and `mcp` `"type": "module"` and compile them with `module: esnext`
+  (module resolution stays `bundler`), so the bundles, specs and tooling agree. `shared` and
+  `infra` stay CommonJS (see design).
 - Add a banner to the bundles so bundled CommonJS dependencies that call `require` or read
   `__dirname` keep working.
-- Specs use `import.meta.dirname` instead of `__dirname`.
+- Specs in `bot`, `ingestion` and `mcp` use `import.meta.dirname` instead of `__dirname`.
 - Bump the root `@types/node` from `^22` to `^26`.
 - Emit `.mjs` entry points and hash `migrateDatabase.mjs` instead of `migrateDatabase.cjs`
   for the migration trigger.
