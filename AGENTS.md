@@ -87,7 +87,7 @@ bank, `shared/src/lib/transactionsSchema.ts`, `bot/src/lib/accounts/format.ts`,
 
 ## Workflow
 
-- Feature work goes through OpenSpec: `/opsx:propose` → `/opsx:apply` → `/opsx:archive`.
+- Feature work goes through OpenSpec: `/openspec-propose` → `/openspec-apply-change` → `/openspec-archive-change`.
   Current specs: `openspec/specs/`; active changes: `openspec/changes/`.
 - Branches `nodm/<name>`; Conventional Commits; PR template has a security checklist.
 - Prettier skips `openspec/` and tool-generated skills/commands (`.prettierignore`); don't
